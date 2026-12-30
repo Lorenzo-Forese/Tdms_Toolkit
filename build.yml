@@ -1,0 +1,40 @@
+name: Build Windows EXE
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch: # Permette di lanciarlo manualmente dalla tab Actions
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout codice
+        uses: actions/checkout@v4
+
+      - name: Imposta Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Installa dipendenze
+        run: |
+          python -m pip install --upgrade pip
+          pip install nptdms numpy pandas scipy asammdf matplotlib pillow pyinstaller
+
+      - name: Compila .exe con PyInstaller
+        run: |
+          pyinstaller --onefile --noconsole --name "TDMS_Tool" `
+            --collect-all asammdf `
+            --hidden-import=scipy.special._cdflib `
+            --hidden-import=scipy.io.matlab `
+            --hidden-import=tkinter `
+            --hidden-import=PIL._tkinter_finder `
+            tdms_tool.py
+
+      - name: Carica l'eseguibile come Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TDMS_Tool_Windows
+          path: dist/TDMS_Tool.exe
