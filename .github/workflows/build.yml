@@ -1,4 +1,4 @@
-name: Build Windows EXE
+name: Build Windows and Linux Executables
 
 on:
   push:
@@ -33,8 +33,46 @@ jobs:
             --hidden-import=PIL._tkinter_finder `
             tdms_tool.py
 
-      - name: Carica l'eseguibile come Artifact
+      - name: Carica eseguibile Windows
         uses: actions/upload-artifact@v4
         with:
           name: TDMS_Tool_Windows
           path: dist/TDMS_Tool.exe
+
+  build-linux:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout codice
+        uses: actions/checkout@v4
+
+      - name: Imposta Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Installa Tkinter di sistema
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-tk
+
+      - name: Installa dipendenze
+        run: |
+          python -m pip install --upgrade pip
+          pip install nptdms numpy pandas scipy asammdf matplotlib pillow pyinstaller
+
+      - name: Compila binario Linux con PyInstaller
+        run: |
+          pyinstaller --onefile --noconsole --name "TDMS_Tool" \
+            --collect-all asammdf \
+            --hidden-import=scipy.special._cdflib \
+            --hidden-import=scipy.io.matlab \
+            --hidden-import=tkinter \
+            --hidden-import=PIL._tkinter_finder \
+            tdms_tool.py
+
+      - name: Carica eseguibile Linux
+        uses: actions/upload-artifact@v4
+        with:
+          name: TDMS_Tool_Linux
+          path: dist/TDMS_Tool
