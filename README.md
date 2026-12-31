@@ -1,5 +1,10 @@
 # TDMS Toolkit
 
+[![Latest Release](https://img.shields.io/github/v/release/Lorenzo-Forese/Tdms_Toolkit?label=Download&color=brightgreen)](https://github.com/TUO-USER/TUA-REPO/releases/latest)
+
+### Download rapido
+- **[Windows Download(.exe)](https://github.com/Lorenzo-Forese/Tdms_Toolkit/releases/download/latest/TDMS_Tool.exe)**
+- **[Linux Download](https://github.com/Lorenzo-Forese/Tdms_Toolkit/releases/download/latest/TDMS_Tool)**
 A lightweight, cross-platform desktop application to inspect, plot, analyze, and convert **NI TDMS** telemetry logs into `.csv`, `.mat`, and `.mf4` formats.
 
 ## Features
