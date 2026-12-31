@@ -1,4 +1,6 @@
 import os
+import sys
+from PIL import Image, ImageTk, ImageOps
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 import numpy as np
@@ -46,6 +48,37 @@ class TDMSConverterPlotter:
         left_frame = ttk.LabelFrame(main_pane, text="Canali disponibili (selezione multipla)", padding=5)
         main_pane.add(left_frame, weight=1)
 
+        # 1. Logo in fondo (sotto i due pulsanti)
+        logo_path = self._resource_path("logo.png")
+        if os.path.exists(logo_path):
+            img = Image.open(logo_path).convert("RGBA")
+            img.thumbnail((140, 140), Image.Resampling.LANCZOS)
+
+            # Rende trasparenti tutti i pixel bianchi o quasi bianchi (esterno e interno)
+            datas = img.getdata()
+            new_data = []
+            for r, g, b, a in datas:
+                if r > 220 and g > 220 and b > 220:
+                    new_data.append((255, 255, 255, 0))
+                else:
+                    new_data.append((r, g, b, a))
+            img.putdata(new_data)
+
+            # Converte in grigio tenue al 30% di opacità
+            gray = ImageOps.grayscale(img)
+            alpha = img.getchannel("A").point(lambda p: int(p * 0.30))
+            img_gray = Image.merge("RGBA", (gray, gray, gray, alpha))
+
+            self.logo_tk = ImageTk.PhotoImage(img_gray)  # salva il riferimento su self!
+            ttk.Label(left_frame, image=self.logo_tk, anchor="center").pack(side=tk.BOTTOM, pady=(6, 2))
+
+        # 2. Pulsanti subito sopra il logo (una sola volta!)
+        btn_frame = ttk.Frame(left_frame, padding=(0, 5))
+        btn_frame.pack(side=tk.BOTTOM, fill=tk.X)
+        ttk.Button(btn_frame, text="Mostra Grafico e Statistiche", command=self.plot_selected).pack(fill=tk.X, pady=2)
+        ttk.Button(btn_frame, text="Pulisci Tutto", command=self.clear_plot).pack(fill=tk.X, pady=2)
+
+        # 3. Albero dei canali in alto (occupa tutto lo spazio rimanente)
         list_frame = ttk.Frame(left_frame)
         list_frame.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
 
@@ -57,11 +90,6 @@ class TDMSConverterPlotter:
         self.tree.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
         scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
 
-        btn_frame = ttk.Frame(left_frame, padding=(0, 5))
-        btn_frame.pack(side=tk.BOTTOM, fill=tk.X)
-        ttk.Button(btn_frame, text="Mostra Grafico e Statistiche", command=self.plot_selected).pack(fill=tk.X, pady=2)
-        ttk.Button(btn_frame, text="Pulisci Tutto", command=self.clear_plot).pack(fill=tk.X, pady=2)
-        
         # Pannello destro: Grafico + Tabella Statistiche
         right_pane = ttk.PanedWindow(main_pane, orient=tk.VERTICAL)
         main_pane.add(right_pane, weight=3)
@@ -217,6 +245,10 @@ class TDMSConverterPlotter:
     def _sanitize_name(self, name):
         clean = name.replace("/", "_").replace(" ", "_").replace("-", "_")
         return clean[:63]
+
+    def _resource_path(self, relative_path):
+        base_path = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
+        return os.path.join(base_path, relative_path)
 
     def export_file(self, fmt):
         if not self.channels_data:
