@@ -42,23 +42,26 @@ class TDMSConverterPlotter:
         main_pane = ttk.PanedWindow(self.root, orient=tk.HORIZONTAL)
         main_pane.pack(fill=tk.BOTH, expand=True, padx=10, pady=5)
 
-        # Pannello sinistro: Lista canali
+        # Pannello sinistro: Albero canali a cartelle
         left_frame = ttk.LabelFrame(main_pane, text="Canali disponibili (selezione multipla)", padding=5)
         main_pane.add(left_frame, weight=1)
 
-        self.listbox = tk.Listbox(left_frame, selectmode=tk.MULTIPLE, exportselection=False)
-        scrollbar = ttk.Scrollbar(left_frame, orient=tk.VERTICAL, command=self.listbox.yview)
-        self.listbox.config(yscrollcommand=scrollbar.set)
+        list_frame = ttk.Frame(left_frame)
+        list_frame.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
 
-        self.listbox.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        self.tree = ttk.Treeview(list_frame, show="tree", selectmode="extended")
+        self.tree.column("#0", minwidth=150, stretch=True)
+        scrollbar = ttk.Scrollbar(list_frame, orient=tk.VERTICAL, command=self.tree.yview)
+        self.tree.config(yscrollcommand=scrollbar.set)
+
+        self.tree.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
         scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
 
-        # Pulsanti sotto la lista
         btn_frame = ttk.Frame(left_frame, padding=(0, 5))
         btn_frame.pack(side=tk.BOTTOM, fill=tk.X)
         ttk.Button(btn_frame, text="Mostra Grafico e Statistiche", command=self.plot_selected).pack(fill=tk.X, pady=2)
         ttk.Button(btn_frame, text="Pulisci Tutto", command=self.clear_plot).pack(fill=tk.X, pady=2)
-
+        
         # Pannello destro: Grafico + Tabella Statistiche
         right_pane = ttk.PanedWindow(main_pane, orient=tk.VERTICAL)
         main_pane.add(right_pane, weight=3)
@@ -117,21 +120,32 @@ class TDMSConverterPlotter:
             tdms_file = TdmsFile.read(path)
             self.channels_data.clear()
             self.time_data.clear()
-            self.listbox.delete(0, tk.END)
+            for item in self.tree.get_children():
+                self.tree.delete(item)
 
             for group in tdms_file.groups():
+                group_id = self.tree.insert(
+                    "", tk.END,
+                    text=f" {group.name}",
+                    open=False
+                )
+
                 for channel in group.channels():
-                    name = f"{group.name}/{channel.name}"
+                    full_name = f"{group.name}/{channel.name}"
                     data = np.asarray(channel[:])
-                    self.channels_data[name] = data
+                    self.channels_data[full_name] = data
 
                     try:
                         t = channel.time_track()
-                        self.time_data[name] = np.asarray(t)
+                        self.time_data[full_name] = np.asarray(t)
                     except KeyError:
-                        self.time_data[name] = np.arange(len(data))
+                        self.time_data[full_name] = np.arange(len(data))
 
-                    self.listbox.insert(tk.END, name)
+                    self.tree.insert(
+                        group_id, tk.END,
+                        iid=full_name,
+                        text=f"{channel.name}"
+                    )
 
             self.tdms_path = path
             self.file_label.config(text=os.path.basename(path), foreground="black")
@@ -162,17 +176,19 @@ class TDMSConverterPlotter:
         return (fmt(mean), fmt(var), fmt(std), fmt(p50), fmt(p95), fmt(p99), fmt(p99_9), fmt(wcet))
 
     def plot_selected(self):
-        indices = self.listbox.curselection()
-        if not indices:
-            messagebox.showwarning("Attenzione", "Seleziona almeno un canale dalla lista.")
+        selected_ids = self.tree.selection()
+        # Tieni solo i canali (nodi foglia presenti in self.channels_data), ignorando le cartelle
+        channel_names = [iid for iid in selected_ids if iid in self.channels_data]
+
+        if not channel_names:
+            messagebox.showwarning("Attenzione", "Apri una cartella e seleziona almeno un canale.")
             return
 
         self.ax.clear()
         for row in self.stats_tree.get_children():
             self.stats_tree.delete(row)
 
-        for idx in indices:
-            name = self.listbox.get(idx)
+        for name in channel_names:
             y = self.channels_data[name]
             x = self.time_data[name]
 
