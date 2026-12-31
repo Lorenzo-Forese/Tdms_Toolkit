@@ -1,5 +1,8 @@
 name: Build Windows and Linux Executables
 
+permissions:
+  contents: write
+
 on:
   push:
     branches: [ main ]
@@ -76,3 +79,14 @@ jobs:
         with:
           name: TDMS_Tool_Linux
           path: dist/TDMS_Tool
+      
+      - name: Aggiorna Release latest
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Latest Build
+          files: |
+            dist/TDMS_Tool.exe
+            dist/TDMS_Tool
+        env:
+            GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
