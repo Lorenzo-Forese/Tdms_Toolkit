@@ -1,6 +1,6 @@
 # TDMS Toolkit
 
-[![Latest Release](https://img.shields.io/github/v/release/Lorenzo-Forese/Tdms_Toolkit?label=Download&color=brightgreen)](https://github.com/TUO-USER/TUA-REPO/releases/latest)
+[![Latest Release](https://img.shields.io/github/v/release/Lorenzo-Forese/Tdms_Toolkit?label=Download&color=brightgreen)](https://github.com/Lorenzo-Forese/Tdms_Toolkit/releases/latest)
 
 ### Download rapido
 - **[Windows Download(.exe)](https://github.com/Lorenzo-Forese/Tdms_Toolkit/releases/download/latest/TDMS_Tool.exe)**
