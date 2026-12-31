@@ -28,7 +28,7 @@ jobs:
 
       - name: Compila .exe con PyInstaller
         run: |
-          pyinstaller --onefile --add-data "logo.png:." --noconsole --name "TDMS_Tool" `
+          pyinstaller --onefile --add-data "logo.png;." --noconsole --name "TDMS_Tool" `
             --collect-all asammdf `
             --hidden-import=scipy.special._cdflib `
             --hidden-import=scipy.io.matlab `
@@ -79,7 +79,24 @@ jobs:
         with:
           name: TDMS_Tool_Linux
           path: dist/TDMS_Tool
-      
+
+  release:
+    needs: [build-windows, build-linux]
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Scarica eseguibile Windows
+        uses: actions/download-artifact@v4
+        with:
+          name: TDMS_Tool_Windows
+          path: dist
+
+      - name: Scarica eseguibile Linux
+        uses: actions/download-artifact@v4
+        with:
+          name: TDMS_Tool_Linux
+          path: dist
+
       - name: Aggiorna Release latest
         uses: softprops/action-gh-release@v2
         with:
@@ -89,4 +106,4 @@ jobs:
             dist/TDMS_Tool.exe
             dist/TDMS_Tool
         env:
-            GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
